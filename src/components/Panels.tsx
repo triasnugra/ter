@@ -1,0 +1,16 @@
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+import { useStore } from '@/lib/store'; import { analyze } from '@/lib/eliz'; import { macroState, nextEvent } from '@/lib/macro'; import { rsi, macd, atr } from '@/lib/indicators';
+export const f = (n: number, d = 2) => (isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: d }) : '-');
+export const Box = ({ t, children }: any) => <div className="h-full flex flex-col bg-black border border-zinc-800 text-xs"><div className="drag cursor-move bg-zinc-900 text-amber-400 px-2 py-0.5 font-bold">{t}</div><div className="flex-1 overflow-auto p-1">{children}</div></div>;
+const WL = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'SUIUSDT', 'AVAXUSDT'];
+export function Watchlist() { const { sym, setSym } = useStore(); const [t, setT] = useState<any[]>([]);
+  useEffect(() => { const g = () => fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(WL))).then(r => r.json()).then(setT).catch(() => {}); g(); const i = setInterval(g, 5000); return () => clearInterval(i); }, []);
+  return <Box t="WATCHLIST">{t.map(x => <div key={x.symbol} onClick={() => setSym(x.symbol)} className={`flex justify-between cursor-pointer px-1 hover:bg-zinc-800 ${x.symbol === sym ? 'bg-zinc-800' : ''}`}><span>{x.symbol}</span><span>{f(+x.lastPrice, 4)}</span><span className={+x.priceChangePercent >= 0 ? 'text-green-400' : 'text-red-400'}>{f(+x.priceChangePercent)}%</span></div>)}</Box>; }
+export function OrderBook() { const { bids, asks, last } = useStore(); const mx = Math.max(...bids.map((b: any) => b[1]), ...asks.map((a: any) => a[1]), 1e-9);
+  const row = (r: any, c: string, k: string) => <div key={k + r[0]} className="relative flex justify-between px-1"><div className={`absolute right-0 top-0 h-full opacity-25 ${c}`} style={{ width: (r[1] / mx) * 100 + '%' }} /><span>{f(r[0], 4)}</span><span>{f(r[1], 3)}</span></div>;
+  return <Box t="ORDER BOOK + DEPTH">{asks.slice(0, 12).reverse().map((r: any) => row(r, 'bg-red-500', 'a'))}<div className="text-center text-amber-400 font-bold">{f(last, 4)}</div>{bids.slice(0, 12).map((r: any) => row(r, 'bg-green-500', 'b'))}</Box>; }
+export const Tape = () => { const { trades } = useStore(); return <Box t="TAPE">{trades.map((x: any, i: number) => <div key={i} className={`flex justify-between ${x.sell ? 'text-red-400' : 'text-green-400'}`}><span>{f(x.p, 4)}</span><span>{f(x.q, 4)}</span><span>{new Date(x.t).toLocaleTimeString()}</span></div>)}</Box>; };
+export function Macro() { const [, n] = useState(0); useEffect(() => { const i = setInterval(() => n(x => x + 1), 1000); return () => clearInterval(i); }, []);
+  const e = nextEvent(), d = e ? Math.max(0, Date.parse(e.t) - Date.now()) : 0, m = macroState();
+  return <Box t="MACRO CALENDAR">{e ? <div>Next: <b className="text-amber-400">{e.n}</b> {e.t.slice(0, 16)}Z<div className="text-lg">{Math.floor(d / 864e5)}d {new Date(d).toISOString().slice(11, 19)}</div></div> : <div>Tidak ada event</div>}<div className={m.level === 'CLEAR' ? 'text-green-400' : 'text-red-400'}>Status: {m.level}</div><div className="text-zinc-600">Verifikasi tanggal di src/lib/macro.ts</div></Box>; }

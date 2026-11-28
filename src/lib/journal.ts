@@ -1,0 +1,3 @@
+import { getFirestore, doc, setDoc } from 'firebase/firestore'; import { getAuth } from 'firebase/auth'; import { app } from './live';
+export async function sha(s: string) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+export async function syncJournal(e: any) { try { const u = getAuth(app()).currentUser; if (!u) return; await setDoc(doc(getFirestore(app()), 'users', u.uid, 'journal', String(e.id)), JSON.parse(JSON.stringify(e))); } catch (x) { console.warn('sync gagal', x); } }
